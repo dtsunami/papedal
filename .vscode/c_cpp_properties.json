@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "name": "Papilio Pro ZPUino + RetroCade",
+      "includePath": [
+        "${workspaceFolder}/sketches/**",
+        "C:/DesignLab/hardware/zpuino/zpu20/cores/zpuino",
+        "C:/DesignLab/hardware/tools/zpu/zpu-elf/include",
+        "C:/DesignLab/hardware/tools/zpu/include/**",
+        "C:/DesignLab/hardware/zpuino/zpu20/libraries/**",
+        "C:/DesignLab/hardware/zpuino/libraries/**",
+        "C:/DesignLab/libraries/**"
+      ],
+      "defines": [
+        "ZPU",
+        "ZPUINO_ACCEL",
+        "__ZPUINO_PAPILIO_PRO__",
+        "BOARD_ID=0xB4041700",
+        "BOARD_MEMORYSIZE=0x800000",
+        "F_CPU=96000000L",
+        "ARDUINO=158"
+      ],
+      "compilerPath": "C:/DesignLab/hardware/tools/zpu/bin/zpu-elf-g++.exe",
+      "cStandard": "gnu99",
+      "cppStandard": "gnu++98"
+    }
+  ],
+  "version": 4
+}

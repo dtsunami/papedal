@@ -1,0 +1,62 @@
+# Build outputs (ZPUino ELF/BIN/object cache & ISE synthesis artifacts)
+.build/
+*.o
+*.elf
+*.map
+*.sfs
+smallfs.dat
+
+# Xilinx ISE 14.7 intermediate build artifacts (keep .vhd, .v, .ucf, .tcl, and release .bit)
+_ngo/
+_xmsgs/
+xlnx_auto_0_xdb/
+xst/
+iseconfig/
+*.bgn
+*.bld
+*.cmd_log
+*.drc
+*.gise
+*.lso
+*.ncd
+*.ngc
+*.ngd
+*.ngr
+*.pad
+*.par
+*.pcf
+*.prj
+*.ptwx
+*.stx
+*.syr
+*.twr
+*.twx
+*.unroutes
+*.ut
+*.xpi
+*.xrpt
+*_envsettings.html
+*_map.*
+*_pad.*
+*_par.*
+*_summary.html
+*_usage.xml
+par_usage_statistics.html
+usage_statistics_webtalk.html
+webtalk.log
+webtalk_pn.xml
+
+# Bundled legacy 4,600-file DesignLab 1.0.8 upstream tree (keep out of papedal git history)
+DesignLab-DesignLab_1.0.8/
+DesignLab/
+
+# Python virtualenvs & bytecode (Pi 4 MIDI bridge / uploader tools)
+.venv/
+__pycache__/
+*.pyc
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.pui
+*.swp
