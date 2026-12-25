@@ -17,7 +17,7 @@ End-to-end hardware, OS, MIDI, DSP, and custom FPGA RTL runbook for turning a **
 │                     Raspberry Pi 4 (Debian 12/13 arm64)                      │
 │                      USB Hub + MIDI Router + Baffle Box                      │
 │                                                                              │
-│  • USB 3.0 Port 1 ──► Boot SSD (/dev/sda — zero microSD wear)                │
+│  • Storage        ──► microSD (mmcblk0, 0 mA USB!) or USB 3.0 SSD (/dev/sda) │
 │  • USB 2.0 Port 1 ──► Akai MPK mini (ALSA RawMIDI / Seq client)              │
 │  • USB 2.0 Port 2 ──► Papilio Pro Mini-USB (FTDI FT2232D VID 0403:6010)      │
 │       ├─ Interface 0 (Channel A): MPSSE JTAG ──► openFPGALoader (.bit flash) │
@@ -84,21 +84,40 @@ git push -u origin main
 
 ## 3. Phase 1: Raspberry Pi 4 Hardware, USB Power Budget & OS Bring-Up
 
-### 3.1 USB Hub Topology & Current Budget on Pi 4
-The Raspberry Pi 4 shares a **1.2 A (6 W) total downstream USB VBUS limit** across all four USB-A ports:
+### 3.1 USB Hub Topology & Current Budget on Pi 4 (microSD vs. USB SSD)
+The Raspberry Pi 4 shares a **1.2 A (6 W) total downstream USB VBUS limit** across all four USB-A ports. You can boot from **either a microSD card (`mmcblk0`) or a USB 3.0 SSD (`/dev/sda`)**:
+
+* **Booting from microSD (32 GB+ `A2` or `High Endurance` card):** Totally supported by `baffle` (`install-pi-appliance.sh` detects `mmcblk` and simply logs an informational note). **Big upside for a synth rig:** microSD uses the dedicated SDIO bus, freeing **`350–650 mA` of USB VBUS budget** so the Akai MPK mini + Papilio Pro + a bus-powered USB audio interface can all plug straight into the Pi 4 with zero external powered hub!
+* **Booting from USB 3.0 SSD:** Best if running 24/7 heavy logging or `box64` Xilinx ISE disk swap, at the cost of `350–650 mA` on the USB rail.
 
 | USB Port | Device | Typical Draw | Notes |
 | :--- | :--- | :---: | :--- |
-| **USB 3.0 (Blue #1)** | USB 3.0 UASP SATA/NVMe SSD | `350–650 mA` | OS rootfs (`/dev/sda`). Eliminates SD wear from builds & Baffle logs. |
-| **USB 3.0 (Blue #2)** | *(Optional)* USB Audio Interface | `250–450 mA` | Only connect bus-powered 2-ch interface if using official 5.1V / 3A PSU; otherwise use a powered USB hub. |
+| **microSD Slot** *(or USB 3.0 #1)* | **32 GB+ A2 / High-Endurance microSD** *(or USB 3.0 SSD)* | `0 mA USB` *(or `350–650 mA`)* | microSD leaves the full `1.2 A` USB budget free for MIDI + FPGA + USB audio! |
+| **USB 3.0 (Blue #2)** | *(Optional)* USB Audio Interface | `250–450 mA` | Bus-powered 2-ch interface fits comfortably inside `1.2 A` when booting from microSD. |
 | **USB 2.0 (Black #1)** | **Akai MPK mini** | `~100 mA` | Bus-powered USB Class-Compliant MIDI controller. |
 | **USB 2.0 (Black #2)** | **Papilio Pro + RetroCade** | `~180–250 mA` | Mini-USB (data-capable!). Verify Papilio power jumper bridges the **USB** side; **solid RED power LED** = healthy 5V/3.3V/1.2V rails. |
 
-> **Power Rule:** Use an official **5.1 V / 3.0 A USB-C PSU** on the Pi 4. Check `vcgencmd get_throttled` after plugging everything in — it must return `throttled=0x0`. If adding a bus-powered audio interface + external analog pedals/LEDs on RetroCade 5V, insert a **powered USB 3.0 hub** or feed the Papilio Pro via its `6.5–15 V` DC barrel jack (moving the Papilio power-select jumper to `EXT`).
+> **Power Rule:** Use an official **5.1 V / 3.0 A USB-C PSU** on the Pi 4. Check `vcgencmd get_throttled` after plugging everything in — it must return `throttled=0x0`.
+
+#### Optional microSD Wear-Hardening (Recommended when booting Pi 4 off SD)
+Keep compiler intermediates, Verilator sims, and volatile logs in RAM (`tmpfs` + `zram`) instead of hammering flash cells:
+
+```bash
+# Disable disk swap file and use compressed RAM swap (zram) instead
+sudo dphys-swapfile swapoff && sudo dphys-swapfile uninstall || true
+sudo apt-get install -y zram-tools
+
+# Mount /tmp and compiler build scratch in RAM, and cap systemd journal disk writes
+grep -q ' /tmp tmpfs' /etc/fstab || echo 'tmpfs /tmp tmpfs defaults,noatime,nosuid,nodev,size=512M 0 0' | sudo tee -a /etc/fstab
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=volatile\nRuntimeMaxUse=64M\n' | sudo tee /etc/systemd/journald.conf.d/ram.conf
+sudo systemctl restart systemd-journald
+```
+*(Note: The **RetroCade MegaWing also has its own onboard MicroSD slot** wired to Spartan-6 pins `WC10..WC13` / `P126, P127, P131, P132`! Format a second `<32 GB` card as **FAT32 (MBR)** to feed `.mod`, `.ymd`, `.sid` tracks, wavetables, or custom DSP LUTs straight into the FPGA over SPI.)*
 
 ### 3.2 Flash OS & Install `baffle` on the Pi 4
-1. Flash **Raspberry Pi OS Lite (64-bit / `arm64`, Debian 12 Bookworm or Debian 13 Trixie)** to the USB 3.0 SSD via Raspberry Pi Imager (set hostname `papedal`, enable SSH with your public key).
-2. Boot the Pi 4 from USB SSD, SSH in, and install **Baffle** (its installer auto-detects `PI_TIER="pi4"`, configures Node.js 22 LTS `arm64`, `MemoryMax=1024M` on 4 GB / `2048M` on 8 GB, skips heavy Chromium by default to leave full RAM/CPU headroom for audio/FPGA tools, and sets up `/var/lib/baffle` encrypted vault):
+1. Flash **Raspberry Pi OS Lite (64-bit / `arm64`, Debian 12 Bookworm or Debian 13 Trixie)** to your **microSD card** (or USB 3.0 SSD) via Raspberry Pi Imager (set hostname `papedal`, enable SSH with your public key).
+2. Boot the Pi 4, SSH in, and install **Baffle** (its installer auto-detects `PI_TIER="pi4"`, configures Node.js 22 LTS `arm64`, `MemoryMax=1024M` on 4 GB / `2048M` on 8 GB, skips heavy Chromium by default to leave full RAM/CPU headroom for audio/FPGA tools, and sets up `/var/lib/baffle` encrypted vault):
 
 ```bash
 # On the Raspberry Pi 4
