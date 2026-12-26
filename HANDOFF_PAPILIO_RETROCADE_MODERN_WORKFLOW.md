@@ -7,7 +7,15 @@
 
 ---
 
-## 1. Current Working State (Verified End-to-End)
+## 0. Raspberry Pi 4 + Option 3 Pure Digital FPGA PCM Status (2026-12-25 Update)
+
+* **Option 3 Pure Digital FPGA PCM Stream (`sketches/papedal_fpga_pcm` + `rtl/papedal_pcm_stream_top.v`):** **LIVE & PERSISTED IN SPI FLASH.** Streams lossless 16-bit signed PCM (`20,000 Hz` crystal-locked on ZPUino 2.0 @ 96 MHz, `312.5` packets/sec, `0` drops, `0` CRC errors) over Mini-USB FT2232D Channel B (`/dev/papilio-tty` @ `1,000,000` baud) with **zero analog audio cables**, while receiving full-duplex MIDI from the **Akai MPK mini 3** and Web DAW.
+* **Dual HTTP (`:8090`) + HTTPS (`:8443`) Web DAW (`web/server.py`, `~54 MB` RSS on 2 GB Pi 4):** Serves the 48 kHz `AudioWorklet` resampler, 5-mode FPGA/WebAudio Distortion Stompbox, 4×12 Cab Sim, custom SVG favicon, and HTTPS Secure-Context `getUserMedia` input picker for routing external Guitar / Focusrite Saffire 6 Line-In.
+* **RetroCade MegaWing 16×2 LCD Status:** Currently showing **solid blocks on Row 1 and blank on Row 2** with `WING_C_14 = LOW (GND)`, and turning off completely when `WING_C_14 = Hi-Z (INPUT)`. That signature confirms **5V LCD power and `WC14` contrast control are intact**, while the HD44780/ST7066 controller is remaining in its power-on 1-line (`N=0`) default because 4-bit nibbles on **Wing B (`WB4..WB10`)** are not latching (either Pi 4 `5.15V` VBUS pushing ST7066 `0.7×VDD = 3.60V` `V_IH` above Spartan-6 `3.3V` logic levels, or an unseated/open pin on `WB4..WB10` — see `RUNBOOK_PAPEDAL_PI4_BAFFLE.md` Section 9).
+
+---
+
+## 1. Windows 11 Workstation Bring-Up State (Verified End-to-End)
 
 The legacy 2013–2017 DesignLab Java GUI has been **completely replaced** by a fast, zero-Java **PowerShell CLI + VS Code** workflow:
 

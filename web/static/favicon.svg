@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172033"/>
+      <stop offset="100%" stop-color="#0b0e16"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <!-- Stompbox / Spartan-6 Chip Enclosure -->
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#bg)" stroke="#2b3852" stroke-width="2.5"/>
+  <!-- FPGA Pins top & bottom -->
+  <g fill="#64748b">
+    <rect x="15" y="1" width="4" height="4" rx="1"/>
+    <rect x="25" y="1" width="4" height="4" rx="1"/>
+    <rect x="35" y="1" width="4" height="4" rx="1"/>
+    <rect x="45" y="1" width="4" height="4" rx="1"/>
+    <rect x="15" y="59" width="4" height="4" rx="1"/>
+    <rect x="25" y="59" width="4" height="4" rx="1"/>
+    <rect x="35" y="59" width="4" height="4" rx="1"/>
+    <rect x="45" y="59" width="4" height="4" rx="1"/>
+  </g>
+  <!-- Glowing Red/Amber Stomp LED -->
+  <circle cx="32" cy="14" r="3.5" fill="#ff2e4c"/>
+  <circle cx="32" cy="14" r="6" fill="#ff2e4c" opacity="0.28"/>
+  <!-- Wavefolded FPGA PCM Waveform -->
+  <path d="M11 31 L17 31 L21 19 L27 41 L32 21 L37 41 L43 19 L47 31 L53 31"
+        fill="none" stroke="url(#wave)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Chrome Stomp Footswitch Plunger -->
+  <circle cx="32" cy="49" r="6.5" fill="#475569" stroke="#94a3b8" stroke-width="1.8"/>
+  <circle cx="32" cy="49" r="3.6" fill="#e2e8f0"/>
+</svg>

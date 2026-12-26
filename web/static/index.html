@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAPEDAL STUDIO — FPGA Digital PCM, Poly Synth &amp; Distortion DAW</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Audio Start / Unlock Banner -->
+  <div id="audioUnlockOverlay" class="unlock-overlay">
+    <div class="unlock-card">
+      <div class="unlock-badge">OPTION 3 &middot; PURE DIGITAL SPARTAN-6 FPGA PCM STREAM</div>
+      <h1>Papedal FPGA Digital PCM &amp; Distortion DAW</h1>
+      <p>
+        Streams <strong>lossless 32 kHz 16-bit digital PCM audio + hardware FPGA distortion</strong> straight out of the
+        <strong>Spartan-6 LX9</strong> fabric over Mini-USB (<code>1,000,000</code> baud &mdash; zero audio cables, zero 1-bit PDM noise)
+        with live <strong>Akai MPK mini 3</strong> control and 48 kHz WebAudio resampler playback.
+      </p>
+      <div class="unlock-tips">
+        <div><strong>Zero Cables:</strong> Spartan-6 synthesizes polyphonic voices, resonant SVF, 5-mode FPGA Distortion &amp; 8 MB SDRAM Chorus/Echo</div>
+        <div><strong>Pad 8</strong> or <code>Tab</code> swaps between <strong>All-Keys Synth Capture</strong> &amp; <strong>Key-Group Pedal Split</strong></div>
+        <div><strong>Pad 5</strong> engages FPGA Hardware Distortion &middot; <strong>Knobs K1&ndash;K8</strong> sweep FPGA Filter &amp; Drive live</div>
+      </div>
+      <button id="btnStartAudio" class="btn-primary-xl">POWER ON FPGA PCM + DAW ENGINE (48 kHz)</button>
+    </div>
+  </div>
+
+  <!-- Top DAW Transport & Hardware Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-led" id="audioLed"></span>
+      <div>
+        <div class="brand-title">PAPEDAL <span>FPGA PCM</span></div>
+        <div class="brand-sub" id="wsLatencyLabel">Connecting to Pi 4...</div>
+      </div>
+    </div>
+
+    <!-- Hardware Pills & Audio Source Selector -->
+    <div class="hw-pills">
+      <div class="pill" id="pillMpk" title="Akai MPK mini 3 ALSA USB-MIDI status">
+        <span class="dot"></span>
+        <span id="mpkLabel">MPK mini: probing</span>
+      </div>
+      <div class="pill pill-fpga" id="pillFpgaPcm" title="Lossless 32 kHz 16-bit Digital PCM stream from Spartan-6 LX9 over FT2232D Ch B @ 1,000,000 baud">
+        <span class="dot" id="dotFpgaPcm"></span>
+        <span id="fpgaPcmLabel">Spartan-6 PCM: waiting</span>
+      </div>
+      <select id="selAudioEngine" class="engine-select" title="Select Pure Spartan-6 Digital PCM Stream, Local PC WebAudio Synth, or Hybrid Dual-Layer">
+        <option value="auto" selected>SOURCE: AUTO (FPGA PCM)</option>
+        <option value="fpga">PURE SPARTAN-6 PCM</option>
+        <option value="hybrid">HYBRID (FPGA + WEBAUDIO)</option>
+        <option value="webaudio">PC WEBAUDIO SYNTH ONLY</option>
+      </select>
+      <button class="pill pill-btn" id="btnHwMirror" title="Toggle bidirectional MIDI + CC streaming to Spartan-6 FPGA">
+        <span class="dot" id="dotPapilio"></span>
+        <span id="papilioLabel">FPGA Link: LIVE</span>
+      </button>
+      <button class="pill pill-btn" id="btnExtAudio" title="Route live Guitar / Saffire 6 / Line-In on your PC through the Papedal Distortion Plugin">
+        <span class="dot" id="dotExtIn"></span>
+        <span id="extInLabel">PC Line-In: OFF</span>
+      </button>
+      <select id="selAudioInput" class="engine-select" style="display:none;" title="Choose PC Audio Interface / Guitar Input (e.g. Focusrite Saffire 6 USB)"></select>
+      <button class="pill pill-btn" id="btnLcdContrast" title="Toggle RetroCade MegaWing WING_C_14 LCD contrast pin between GND (v1.0-1.2) and Hi-Z INPUT (v1.3.1 2017 LCD fix)">
+        <span id="lcdContrastLabel">LCD Ref: GND</span>
+      </button>
+    </div>
+
+    <!-- Key Mapping Mode Switcher -->
+    <div class="mode-toggle-group" title="Also switchable anytime via Akai MPK mini Pad 8 or Tab key">
+      <button id="btnModeCapture" class="mode-btn active">
+        SYNTH CAPTURE <small>All 25 Keys</small>
+      </button>
+      <button id="btnModeSplit" class="mode-btn">
+        PEDALBOARD SPLIT <small>Key-Group Swap</small>
+      </button>
+    </div>
+
+    <!-- DAW Transport -->
+    <div class="transport">
+      <div class="bpm-box">
+        <label>BPM</label>
+        <input id="inpBpm" type="number" min="50" max="220" value="116" />
+      </div>
+      <div class="bpm-box">
+        <label>BARS</label>
+        <select id="selBars">
+          <option value="1">1 Bar</option>
+          <option value="2" selected>2 Bars</option>
+          <option value="4">4 Bars</option>
+        </select>
+      </div>
+      <button id="btnMetro" class="t-btn" title="Metronome Click">CLICK</button>
+      <button id="btnPlay" class="t-btn t-play" title="Play / Pause Looper (Space)">&#9654; PLAY</button>
+      <button id="btnRec" class="t-btn t-rec" title="Record / Overdub MPK mini into armed DAW track (Pad 7)">&#9679; CAPTURE</button>
+      <button id="btnWavRec" class="t-btn t-wav" title="Record Master Stereo Output &amp; Download .WAV">REC WAV</button>
+      <button id="btnPanic" class="t-btn" title="All Notes Off">PANIC</button>
+    </div>
+  </header>
+
+  <!-- Main Plugin Rack -->
+  <main class="rack">
+    <!-- LEFT PLUGIN: 8-Voice Polyphonic Studio Synth -->
+    <section class="panel synth-panel">
+      <div class="panel-header">
+        <div>
+          <span class="tag-chip cyan">INSTRUMENT 01</span>
+          <h2>POLY-8 STUDIO SYNTHESIZER</h2>
+        </div>
+        <div class="header-controls">
+          <label class="inline-chk">
+            <input type="checkbox" id="chkArp" />
+            <span>ARP 1/16</span>
+          </label>
+          <select id="selPreset" class="preset-select">
+            <option value="0">01 &middot; Juno-106 Lush Poly</option>
+            <option value="1">02 &middot; Prophet Sync Brass</option>
+            <option value="2">03 &middot; C64 SID 6581 Clean</option>
+            <option value="3">04 &middot; DX-7 Glass FM Keys</option>
+            <option value="4">05 &middot; Reese Neuro Sub Bass</option>
+            <option value="5">06 &middot; Arcade Chiptune Lead</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="preset-pills" id="presetPills">
+        <button data-preset="0" class="p-pill active">Juno Poly</button>
+        <button data-preset="1" class="p-pill">Prophet Brass</button>
+        <button data-preset="2" class="p-pill">SID 6581</button>
+        <button data-preset="3" class="p-pill">DX FM Keys</button>
+        <button data-preset="4" class="p-pill">Reese Bass</button>
+        <button data-preset="5" class="p-pill">Chip Lead</button>
+      </div>
+
+      <div class="knobs-grid">
+        <div class="knob-cell">
+          <div class="knob-badge">K1 &middot; CC70</div>
+          <input type="range" id="slCutoff" min="0" max="1" step="0.005" value="0.62" />
+          <div class="knob-name">FILTER CUTOFF</div>
+          <div class="knob-val" id="valCutoff">3.2 kHz</div>
+        </div>
+        <div class="knob-cell">
+          <div class="knob-badge">K2 &middot; CC71</div>
+          <input type="range" id="slReso" min="0" max="1" step="0.005" value="0.22" />
+          <div class="knob-name">RESONANCE</div>
+          <div class="knob-val" id="valReso">22%</div>
+        </div>
+        <div class="knob-cell">
+          <div class="knob-badge">K3 &middot; CC72</div>
+          <input type="range" id="slTimbre" min="0" max="1" step="0.005" value="0.45" />
+          <div class="knob-name">DETUNE / PWM / FM</div>
+          <div class="knob-val" id="valTimbre">45%</div>
+        </div>
+        <div class="knob-cell">
+          <div class="knob-badge">K4 &middot; CC73</div>
+          <input type="range" id="slAttack" min="0" max="1" step="0.005" value="0.04" />
+          <div class="knob-name">ENV ATTACK</div>
+          <div class="knob-val" id="valAttack">12 ms</div>
+        </div>
+        <div class="knob-cell">
+          <div class="knob-badge">K5 &middot; CC74</div>
+          <input type="range" id="slDecay" min="0" max="1" step="0.005" value="0.42" />
+          <div class="knob-name">DECAY / SUSTAIN</div>
+          <div class="knob-val" id="valDecay">42%</div>
+        </div>
+        <div class="knob-cell">
+          <div class="knob-badge">K6 &middot; CC75</div>
+          <input type="range" id="slRelease" min="0" max="1" step="0.005" value="0.30" />
+          <div class="knob-name">ENV RELEASE</div>
+          <div class="knob-val" id="valRelease">280 ms</div>
+        </div>
+      </div>
+
+      <div class="fx-strip">
+        <label class="fx-toggle">
+          <input type="checkbox" id="chkChorus" checked />
+          <span>JUNO STEREO CHORUS</span>
+        </label>
+        <label class="fx-toggle">
+          <input type="checkbox" id="chkDelay" />
+          <span>PING-PONG TAPE DELAY</span>
+        </label>
+        <div class="master-vol">
+          <span>SYNTH GAIN</span>
+          <input type="range" id="slSynthVol" min="0" max="1" step="0.01" value="0.75" />
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER/RIGHT PLUGIN: PAPEDAL DRIVE Distortion Stompbox & Cab Plugin -->
+    <section class="panel pedal-panel" id="pedalPanel">
+      <div class="panel-header">
+        <div>
+          <span class="tag-chip amber">INSERT FX PLUGIN</span>
+          <h2>PAPEDAL DRIVE &middot; 4&times; OVERSAMPLED DISTORTION</h2>
+        </div>
+        <div class="pedal-led-wrap">
+          <span class="stomp-led" id="pedalLed"></span>
+          <span id="pedalStateText" class="pedal-state-text">BYPASSED</span>
+        </div>
+      </div>
+
+      <!-- 5 Distortion Circuit Modes -->
+      <div class="circuit-selector" id="circuitSelector">
+        <button data-mode="tube" class="c-btn active" title="Split Key C#">TUBE SCREAM</button>
+        <button data-mode="rat" class="c-btn" title="Split Key D">RAT CRUNCH</button>
+        <button data-mode="wavefolder" class="c-btn" title="Split Key D#">WAVEFOLDER</button>
+        <button data-mode="bitfuzz" class="c-btn" title="Split Key E">8-BIT FPGA FUZZ</button>
+        <button data-mode="doom" class="c-btn">DOOM OCTAVE</button>
+      </div>
+
+      <div class="pedal-body">
+        <div class="pedal-knobs">
+          <div class="knob-cell amber-accent">
+            <div class="knob-badge">K7 &middot; CC76</div>
+            <input type="range" id="slDrive" min="0" max="1" step="0.005" value="0.58" />
+            <div class="knob-name">DRIVE / FOLD</div>
+            <div class="knob-val" id="valDrive">58%</div>
+          </div>
+          <div class="knob-cell amber-accent">
+            <div class="knob-badge">K8 &middot; CC77</div>
+            <input type="range" id="slMix" min="0" max="1" step="0.005" value="0.85" />
+            <div class="knob-name">WET / DRY MIX</div>
+            <div class="knob-val" id="valMix">85%</div>
+          </div>
+          <div class="knob-cell amber-accent">
+            <div class="knob-badge">TONE</div>
+            <input type="range" id="slTone" min="0" max="1" step="0.005" value="0.64" />
+            <div class="knob-name">POST TONE</div>
+            <div class="knob-val" id="valTone">4.8 kHz</div>
+          </div>
+          <div class="knob-cell amber-accent">
+            <div class="knob-badge">OUT</div>
+            <input type="range" id="slPedalOut" min="0" max="1" step="0.005" value="0.72" />
+            <div class="knob-name">OUTPUT TRIM</div>
+            <div class="knob-val" id="valPedalOut">0.0 dB</div>
+          </div>
+        </div>
+
+        <!-- Big Hardware Stomp Footswitch -->
+        <div class="stomp-zone">
+          <label class="fx-toggle cab-toggle" title="4x12 Guitar Speaker Cabinet Frequency Simulator — removes harsh digital fizz!">
+            <input type="checkbox" id="chkCabSim" checked />
+            <span>4&times;12 CABINET SIM</span>
+          </label>
+          <button id="btnStomp" class="footswitch" title="Engage / Bypass Distortion Pedal (MPK Pad 5 or Split-Mode Low C)">
+            <span class="footswitch-washer">
+              <span class="footswitch-plunger"></span>
+            </span>
+            <span class="footswitch-label">STOMP ENGAGE<br/><small>Pad 5 / Split C</small></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT ANALYZER + 4-TRACK DAW LOOPER -->
+    <section class="panel daw-panel">
+      <div class="panel-header">
+        <div>
+          <span class="tag-chip green">ANALYZER &amp; DAW</span>
+          <h2>SCOPE + 4-TRACK CLIP CAPTURE</h2>
+        </div>
+        <div class="header-controls">
+          <button id="btnClearAllTracks" class="mini-btn">CLEAR ALL</button>
+        </div>
+      </div>
+
+      <canvas id="scopeCanvas" width="460" height="118" class="scope-canvas"></canvas>
+
+      <div class="tracks-list" id="tracksList">
+        <!-- Populated/updated dynamically by app.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom MPK mini 3 Live 25-Key + 8-Pad Visualizer & Split Map -->
+  <footer class="keyboard-dock">
+    <div class="dock-bar">
+      <div class="dock-left">
+        <span class="dock-title">AKAI MPK MINI 3 LIVE MAP</span>
+        <span id="lastMidiReadout" class="midi-log">Waiting for MIDI...</span>
+      </div>
+      <div class="dock-right">
+        <label class="split-base-lbl" title="Adjust if you pressed OCT - / OCT + on the MPK mini">
+          Split Lowest Key:
+          <select id="selSplitBase">
+            <option value="36">C2 (MIDI 36 &middot; Oct -1)</option>
+            <option value="48" selected>C3 (MIDI 48 &middot; Default)</option>
+            <option value="60">C4 (MIDI 60 &middot; Oct +1)</option>
+          </select>
+        </label>
+        <button id="btnLearnBase" class="mini-btn" title="Press lowest C on MPK mini to align key-group split">LEARN LOW C</button>
+      </div>
+    </div>
+
+    <div class="mpk-surface">
+      <!-- 8 Backlit Drum / Control Pads -->
+      <div class="pads-grid" id="padsGrid">
+        <button class="pad-btn" data-pad="0"><b>PAD 1</b><span>808 Kick</span></button>
+        <button class="pad-btn" data-pad="1"><b>PAD 2</b><span>Snare</span></button>
+        <button class="pad-btn" data-pad="2"><b>PAD 3</b><span>Closed Hat</span></button>
+        <button class="pad-btn" data-pad="3"><b>PAD 4</b><span>Clap</span></button>
+        <button class="pad-btn pad-accent" data-pad="4"><b>PAD 5</b><span>DIST ON/OFF</span></button>
+        <button class="pad-btn pad-accent" data-pad="5"><b>PAD 6</b><span>NEXT CIRCUIT</span></button>
+        <button class="pad-btn pad-rec" data-pad="6"><b>PAD 7</b><span>REC LOOP</span></button>
+        <button class="pad-btn pad-mode" data-pad="7"><b>PAD 8</b><span>SWAP MODE</span></button>
+      </div>
+
+      <!-- 25 Keys (rendered by app.js with split badges + mouse/QWERTY support) -->
+      <div class="keys-wrap" id="keysWrap"></div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

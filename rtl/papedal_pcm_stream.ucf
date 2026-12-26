@@ -1,0 +1,9 @@
+# rtl/papedal_pcm_stream.ucf — Verified Papilio Pro v1.3 (XC6SLX9-2TQG144C) + RetroCade MegaWing Constraints
+NET "clk_32mhz"    LOC = "P94"  | IOSTANDARD = LVTTL | PERIOD = 31.25 ns;
+NET "usb_rx"       LOC = "P101" | IOSTANDARD = LVTTL;
+NET "usb_tx"       LOC = "P105" | IOSTANDARD = LVTTL | DRIVE = 8 | SLEW = FAST;
+NET "led_green"    LOC = "P112" | IOSTANDARD = LVTTL;
+
+# RetroCade Audio Jack 1 (Complementary Balanced Sigma-Delta Mirror)
+NET "audio1_left"  LOC = "P97"  | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 16;
+NET "audio1_right" LOC = "P99"  | IOSTANDARD = LVTTL | SLEW = FAST | DRIVE = 16;

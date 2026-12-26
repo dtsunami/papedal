@@ -1,5 +1,6 @@
-# Build outputs (ZPUino ELF/BIN/object cache & ISE synthesis artifacts)
+# Build outputs (ZPUino ELF/BIN/object cache, local TLS certs & ISE synthesis artifacts)
 .build/
+.certs/
 *.o
 *.elf
 *.map
